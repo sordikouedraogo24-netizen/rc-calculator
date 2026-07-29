@@ -9,4 +9,5 @@
   "start_url": "/",
   "theme_color": "#ffffff",
   "description": "Calcule les dimensions des avions, drones et hélicoptères"
+  "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]
 }
