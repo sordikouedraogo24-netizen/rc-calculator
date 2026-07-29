@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur RC — Africa Faso Tech</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    background: #121212; color: #eee;
+    font-family: system-ui, sans-serif;
+  }
+  h1 { font-size: 1.3em; color: #4CAF50; margin-bottom: 4px; }
+  .sub { color: #999; font-size: 0.85em; margin-bottom: 20px; }
+  label { display: block; margin-top: 14px; margin-bottom: 6px; font-size: 0.9em; color: #ccc; }
+  select, input {
+    width: 100%; padding: 12px; font-size: 1em;
+    background: #1e1e1e; color: #fff; border: 1px solid #444;
+    border-radius: 8px;
+  }
+  button {
+    width: 100%; margin-top: 20px; padding: 14px;
+    background: #4CAF50; color: #fff; border: none;
+    border-radius: 8px; font-size: 1.05em; font-weight: bold;
+  }
+  button:active { background: #388E3C; }
+  #resultats {
+    margin-top: 24px; padding: 16px;
+    background: #1e1e1e; border-radius: 10px; display: none;
+  }
+  #resultats h2 { margin-top: 0; font-size: 1.1em; color: #4CAF50; }
+  .row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #2a2a2a;
+    font-size: 0.95em;
+  }
+  .row span:last-child { font-weight: bold; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>Calculateur RC</h1>
+<div class="sub">Africa Faso Tech</div>
+
+<label>Type d'engin</label>
+<select id="famille">
+  <option value="voilure">Voilure fixe (avion / planeur)</option>
+  <option value="drone">Drone multirotor</option>
+  <option value="helico">Hélicoptère RC</option>
+</select>
+
+<div id="champsVoilure">
+  <label>Catégorie d'avion</label>
+  <select id="typeVoilure">
+    <option value="planeur">Planeur</option>
+    <option value="entrainement">Entraînement (trainer)</option>
+    <option value="voltige">Voltige / acrobatie</option>
+    <option value="warbird">Warbird / scale</option>
+  </select>
+
+  <label>Dimension que tu connais déjà</label>
+  <select id="dimVoilure">
+    <option value="envergure">Envergure</option>
+    <option value="corde">Corde moyenne</option>
+    <option value="fuselage">Longueur du fuselage</option>
+  </select>
+</div>
+
+<div id="champsDrone" class="hidden">
+  <label>Dimension que tu connais déjà</label>
+  <select id="dimDrone">
+    <option value="diagonale">Diagonale moteur à moteur</option>
+    <option value="helice">Diamètre hélice</option>
+  </select>
+</div>
+
+<label id="labelValeur">Envergure (cm)</label>
+<input type="number" id="valeur" placeholder="Ex : 160" step="0.1">
+
+<button onclick="calculer()">Calculer les dimensions</button>
+
+<div id="resultats"></div>
+
+<script>
+const profils = {
+  planeur:      { ar: 12,  fuse: 0.85, tail: 2.8, hstab: 0.18, vstab: 0.09, chMin: 15, chMax: 35, label: "Planeur" },
+  entrainement: { ar: 7,   fuse: 0.90, tail: 2.6, hstab: 0.22, vstab: 0.10, chMin: 25, chMax: 55, label: "Entraînement" },
+  voltige:      { ar: 5.5, fuse: 0.95, tail: 2.4, hstab: 0.25, vstab: 0.12, chMin: 35, chMax: 75, label: "Voltige" },
+  warbird:      { ar: 6,   fuse: 1.0,  tail: 2.5, hstab: 0.22, vstab: 0.10, chMin: 40, chMax: 80, label: "Warbird/scale" },
+};
+
+const famille = document.getElementById('famille');
+const champsVoilure = document.getElementById('champsVoilure');
+const champsDrone = document.getElementById('champsDrone');
+const labelValeur = document.getElementById('labelValeur');
+const dimVoilure = document.getElementById('dimVoilure');
+const dimDrone = document.getElementById('dimDrone');
+
+function majAffichage() {
+  const f = famille.value;
+  champsVoilure.classList.toggle('hidden', f !== 'voilure');
+  champsDrone.classList.toggle('hidden', f !== 'drone');
+
+  if (f === 'voilure') {
+    const labels = { envergure: "Envergure (cm)", corde: "Corde moyenne (cm)", fuselage: "Longueur du fuselage (cm)" };
+    labelValeur.textContent = labels[dimVoilure.value];
+  } else if (f === 'drone') {
+    const labels = { diagonale: "Diagonale moteur à moteur (mm)", helice: "Diamètre hélice (mm)" };
+    labelValeur.textContent = labels[dimDrone.value];
+  } else {
+    labelValeur.textContent = "Diamètre du rotor principal (mm)";
+  }
+  document.getElementById('resultats').style.display = 'none';
+}
+
+famille.addEventListener('change', majAffichage);
+dimVoilure.addEventListener('change', majAffichage);
+dimDrone.addEventListener('change', majAffichage);
+majAffichage();
+
+function ligne(label, valeur) {
+  return `<div class="row"><span>${label}</span><span>${valeur}</span></div>`;
+}
+
+function calculer() {
+  const valeur = parseFloat(document.getElementById('valeur').value);
+  const box = document.getElementById('resultats');
+  if (isNaN(valeur) || valeur <= 0) {
+    box.style.display = 'block';
+    box.innerHTML = '<p style="color:#f44336;">Entre un nombre positif valide.</p>';
+    return;
+  }
+
+  const f = famille.value;
+  let html = '<h2>Dimensions calculées</h2>';
+
+  if (f === 'voilure') {
+    const p = profils[typeVoilure.value] || profils[document.getElementById('typeVoilure').value];
+    const type = document.getElementById('typeVoilure').value;
+    const prof = profils[type];
+    let envergure;
+    if (dimVoilure.value === 'envergure') envergure = valeur;
+    else if (dimVoilure.value === 'corde') envergure = valeur * prof.ar;
+    else envergure = valeur / prof.fuse;
+
+    const corde = envergure / prof.ar;
+    const surfaceDm2 = (envergure * corde) / 100;
+    const fuselage = envergure * prof.fuse;
+    const bras = corde * prof.tail;
+    const surfaceHstab = surfaceDm2 * prof.hstab;
+    const surfaceVstab = surfaceDm2 * prof.vstab;
+    const envHstab = Math.sqrt(surfaceHstab * 100 * 3.5);
+    const poidsMin = surfaceDm2 * prof.chMin;
+    const poidsMax = surfaceDm2 * prof.chMax;
+
+    html += ligne('Envergure', envergure.toFixed(1) + ' cm');
+    html += ligne('Corde moyenne', corde.toFixed(1) + ' cm');
+    html += ligne('Surface alaire', surfaceDm2.toFixed(1) + ' dm²');
+    html += ligne('Longueur du fuselage', fuselage.toFixed(1) + ' cm');
+    html += ligne("Bras de levier de l'empennage", bras.toFixed(1) + ' cm');
+    html += ligne('Envergure stab. horizontale', envHstab.toFixed(1) + ' cm');
+    html += ligne('Surface stab. horizontale', surfaceHstab.toFixed(2) + ' dm²');
+    html += ligne('Surface de la dérive', surfaceVstab.toFixed(2) + ' dm²');
+    html += ligne('Poids conseillé', poidsMin.toFixed(0) + ' – ' + poidsMax.toFixed(0) + ' g');
+
+  } else if (f === 'drone') {
+    const marge = 50, securite = 0.85;
+    let diagonale;
+    if (dimDrone.value === 'diagonale') diagonale = valeur;
+    else diagonale = (valeur / securite) + marge;
+
+    const bras = diagonale / 2;
+    const maxHelice = diagonale - marge;
+    const recHelice = maxHelice * securite;
+
+    let classe, batterie, kv;
+    if (diagonale < 300) { classe = 'Micro/Racer (~250)'; batterie = '3S, 1300–1500 mAh'; kv = '2300–2700 KV (hélice 5")'; }
+    else if (diagonale < 450) { classe = 'Freestyle (~350-450)'; batterie = '4S, 1500–2200 mAh'; kv = '1700–2100 KV (hélice 7")'; }
+    else if (diagonale < 550) { classe = 'Photo/vidéo (~450-550)'; batterie = '4S–6S, 3000–4000 mAh'; kv = '900–1200 KV (hélice 9-10")'; }
+    else if (diagonale < 700) { classe = 'Cargo léger (~550-700)'; batterie = '6S, 4000–6000 mAh'; kv = '400–700 KV (hélice 10-13")'; }
+    else { classe = 'Cargo lourd (700+)'; batterie = '6S+, 6000 mAh+'; kv = '150–350 KV (hélice 13-18")'; }
+
+    html += ligne('Diagonale (moteur à moteur)', diagonale.toFixed(0) + ' mm');
+    html += ligne('Longueur de bras (centre → moteur)', bras.toFixed(0) + ' mm');
+    html += ligne('Diamètre hélice recommandé', recHelice.toFixed(0) + ' mm');
+    html += ligne('Diamètre hélice maximum', maxHelice.toFixed(0) + ' mm');
+    html += ligne('Classe de châssis', classe);
+    html += ligne('Batterie conseillée', batterie);
+    html += ligne('KV moteur conseillé', kv);
+
+  } else {
+    const D = valeur;
+    const fuselage = D * 0.43;
+    const rotorQueue = D * 0.185;
+    const distAxes = D * 0.49;
+    const hauteur = D * 0.12;
+    let classe;
+    if (D < 350) classe = 'Classe 250/300 (indoor/débutant)';
+    else if (D < 550) classe = 'Classe 450';
+    else if (D < 750) classe = 'Classe 500/600';
+    else if (D < 950) classe = 'Classe 700';
+    else classe = 'Classe 800+ (grand modèle)';
+
+    html += ligne('Diamètre rotor principal', D.toFixed(0) + ' mm');
+    html += ligne('Longueur du fuselage', fuselage.toFixed(0) + ' mm');
+    html += ligne('Diamètre rotor de queue', rotorQueue.toFixed(0) + ' mm');
+    html += ligne('Distance entre axes des rotors', distAxes.toFixed(0) + ' mm');
+    html += ligne('Hauteur totale approximative', hauteur.toFixed(0) + ' mm');
+    html += ligne('Classe', classe);
+  }
+
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+</script>
+</body>
+  </html>
